@@ -1,4 +1,4 @@
-# Nimbus Automated Fraud Detection (Local Offline)
+# Automated Fraud Detection (Local Offline)
 
 ## What’s inside
 - Redpanda (Kafka-compatible) for streaming
