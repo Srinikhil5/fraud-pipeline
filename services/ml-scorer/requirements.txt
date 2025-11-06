@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+pydantic
+numpy
+# onnxruntime  # uncomment when using a real ONNX model

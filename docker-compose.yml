@@ -1,0 +1,71 @@
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v23.3.12
+    container_name: redpanda
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092,PLAINTEXT_HOST://localhost:19092
+    ports:
+      - "9092:9092"
+      - "19092:19092"
+
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./volumes/mongo:/data/db
+
+  ml-scorer:
+    build: ./services/ml-scorer
+    container_name: ml-scorer
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=/models/model.onnx
+
+  feature-extractor:
+    build: ./services/feature-extractor
+    container_name: feature-extractor
+    depends_on:
+      - redpanda
+      - mongo
+      - ml-scorer
+    environment:
+      - KAFKA_BROKERS=redpanda:9092
+      - TRANSACTIONS_TOPIC=transactions
+      - MONGO_URI=mongodb://mongo:27017/nimbus
+      - ML_SCORER_URL=http://ml-scorer:8000/score
+
+  api:
+    build: ./services/api
+    container_name: api
+    depends_on:
+      - mongo
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/nimbus
+      - JWT_SECRET=devsecret
+    ports:
+      - "3001:3001"
+
+  frontend:
+    build: ./frontend/analyst-console
+    container_name: frontend
+    environment:
+      - REACT_APP_API_BASE=http://localhost:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  mongo-data:
+    driver: local
